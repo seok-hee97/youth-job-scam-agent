@@ -114,7 +114,7 @@ unzip laworder/LawOrder_Dataset.zip -d laworder
 ```
 
 - **SCAMBENCH:** Hugging Face에서 이용 조건에 동의한 뒤, 프로젝트 폴더에서 `python -m eval.t3 --download`. `.env`의 `HF_TOKEN`으로 저장소 전체를 `data/t3/scambench/`에 받습니다.
-- **공공데이터포털 파일 2개** (KISA 2024, 국민연금 월별): 위 출처 페이지에서 '다운로드' 버튼을 누릅니다.
+- **공공데이터포털 파일 2개** (KISA 2024, 국민연금 월별): 위 출처 페이지([KISA](https://www.data.go.kr/data/15143094/fileData.do), [국민연금](https://www.data.go.kr/data/15083277/fileData.do))에서 '다운로드' 버튼을 누르고, CSV를 `kisa_phishing_url/`과 `nps/`에 하나씩 둡니다. 없으면 링크의 피싱 주소 확인은 '조회 실패'가 되고, 국민연금은 API로만 조회합니다.
 - **EMSCAD (선택):** Kaggle 페이지에서 로그인하고 받아 `fake_job_postings.csv`를 `t3/`에 둡니다.
 - **잡알리오:** API로 받습니다. 프로젝트 폴더에서 `python -m train.jobalio --peek`으로 항목 이름을 먼저 보고, `python -m train.jobalio --pages 10`으로 받습니다.
 - **Hugging Face에서 받기:** `cycloevan/youth-job-scam-ko`의 `raw/`에 2026-12-05에 받은 잡알리오 응답 10쪽·`postings.jsonl`(전화·팩스 번호와 이메일만 가림)이 있습니다. Law&Order는 위 명령으로 원본을 받습니다. API 결과는 날마다 바뀌어 같은 1,000건을 다시 받기 어렵습니다. 가린 응답으로 `--build`와 `train.split`을 다시 돌려도 `postings.jsonl`과 `processed/`의 잡알리오 글은 같습니다. 프로젝트 폴더에서:

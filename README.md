@@ -80,39 +80,94 @@ T2, 최종 구성 A에서 언어 모델만 바꿈 (`LLM_PROVIDER`)
 
 ## 설치
 
-준비물: Python 3.11, 언어 모델 (Anthropic API 키 · `gpt`면 OpenAI API 키 · `gemma`면 [Ollama](https://ollama.com)와 `ollama pull gemma4:e4b-it-qat`), 공공데이터포털 키 (국세청·국민연금·외교부 여행경보·월드잡플러스·잡알리오 활용 신청)
+준비물: Python 3.11, 언어 모델 하나 (Claude · GPT · 로컬 Gemma 4), 공공데이터포털 키
 
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env            # ANTHROPIC_API_KEY, DATA_GO_KR_KEY 입력
 
 hf download cycloevan/youth-job-scam-kcelectra --local-dir models/kcelectra
 mv models/kcelectra/threshold.json models/kcelectra/report.json models/kcelectra/tfidf.joblib models/
 
+cp .env.example .env            # 아래 'API 키'를 보고 채움
 pytest                          # 실제 API 시험은 pytest -m live
 ```
 
 - 링크·국민연금 확인용 파일(KISA 피싱 주소, 국민연금 가입 사업장)과 시험·학습용 `data/`: [data/README.md](data/README.md) '받는 방법'
 - 공식 안내 찾기 (선택): `python -m agent.rag --fetch`
+- 이름 가리기 모델(약 440MB)은 처음 확인할 때 자동으로 받음
+
+### API 키
+
+키는 `.env`에만 적음. `.env`는 git에 올라가지 않음 (`.gitignore`). `.env.example`에는 실제 키를 적지 않음
+
+| 키 | 언제 필요 | 발급 | 없거나 틀리면 |
+|---|---|---|---|
+| `ANTHROPIC_API_KEY` | `LLM_PROVIDER=claude` (기본) | [Claude Console](https://platform.claude.com/settings/keys) | 글 분석·웹 검색 실패 |
+| `OPENAI_API_KEY` | `LLM_PROVIDER=gpt` | [OpenAI Platform](https://platform.openai.com/api-keys) | 글 분석·웹 검색 실패 |
+| 없음 | `LLM_PROVIDER=gemma` | [Ollama](https://ollama.com) 설치 → `ollama pull gemma4:e4b-it-qat` | 첫 화면에 안내가 나오고 멈춤 |
+| `DATA_GO_KR_KEY` | 회사·해외 근무지 조회 | 공공데이터포털 (아래) | 그 조회만 '조회 실패', 나머지는 계속 |
+| `HF_TOKEN` | T3 시험 데이터를 받을 때만 | [Hugging Face](https://huggingface.co/settings/tokens) | 서비스에는 영향 없음 |
+
+**공공데이터포털 키:** 로그인 → 아래 API마다 '활용신청' → 마이페이지의 일반 인증키를 `DATA_GO_KR_KEY`에 (키 하나로 모두 씀)
+
+| API | 쓰는 곳 | 승인 |
+|---|---|---|
+| [국세청 사업자 상태조회](https://www.data.go.kr/data/15081808/openapi.do) | 회사 확인 | 자동 |
+| [국민연금 가입 사업장](https://www.data.go.kr/data/3046071/openapi.do) | 회사 확인 | 자동 |
+| [외교부 여행경보](https://www.data.go.kr/data/15076237/openapi.do) | 해외 확인 | 자동 |
+| [월드잡플러스 해외취업 모집공고](https://www.data.go.kr/data/15086630/openapi.do) | 해외 확인 | 개발용만 자동 |
+| [잡알리오 공공기관 채용정보](https://www.data.go.kr/data/15125273/openapi.do) | 학습·시험 데이터만 | 개발용만 자동 |
 
 ## 실행
 
 ```bash
-SYSTEM_MODE=A2 TOOL_MODE=fixed streamlit run app.py
+streamlit run app.py                        # 브라우저에서 http://localhost:8501
+TOOL_MODE=fixed streamlit run app.py        # 시연: 예시 글은 저장한 조회 결과, 다른 글은 실제 조회
+FAKE_MODELS=kcelectra,claude,ner TOOL_MODE=fixed streamlit run app.py   # 키·모델 없이 예시로 화면 흐름만
 ```
 
-| `.env` 값 | 선택지 |
+### 화면 사용법
+
+1. **글 넣기:** '받은 글'에 문자·메신저 대화·공고를 붙여 넣음. 사람 이름은 지움. 처음이면 위의 '예시 1'·'예시 2' 단추
+   - 캡처: '캡처 이미지로 넣기' → 옮긴 글에서 틀린 곳을 고침. macOS는 컴퓨터 안에서 옮김. 다른 OS는 동의 뒤 언어 모델에 이미지를 보냄
+2. **더 넣기 (선택):** '따로 넣을 것'에 링크·회사 이름·사업자번호·근무 국가. 이미 돈이나 정보를 보냈으면 '지금 상황'에서 고름
+3. **확인하기:** 동의 칸에 체크하면 단추가 켜짐
+4. **질문에 답하기:** '하나만 더 물어볼게요'가 나오면 답을 고르고 '답하기'. 모르면 '건너뛰기'
+5. **결과 보기:** 위험도와 '먼저 할 일'. 자세한 내용은 탭 4개 (위험 요소, 에이전트가 한 조사, 받은 글, 할 일 전체)
+6. **이어서:** '질문에 다시 답하기'로 답을 바꾸거나 '다른 글 확인하기'. 앞의 결과는 왼쪽 '지난 확인'에 있고 창을 닫으면 사라짐
+
+| 위험도 | 뜻 |
+|---|---|
+| 높음 · 주의 · 낮음 | 찾은 위험 요소로 규칙이 정함 |
+| 확인 부족 | 분석이나 조회가 실패해 판단하지 못함. **안전하다는 뜻이 아님** |
+
+### 안 될 때
+
+| 화면 | 할 일 |
+|---|---|
+| 'KcELECTRA 모델을 읽지 못했습니다' | 위 설치의 `hf download`와 `mv`를 다시 함 |
+| 'Ollama에서 … 부르지 못했습니다' | `ollama serve`로 켜고 `ollama pull gemma4:e4b-it-qat` |
+| '글 분석 (실패)', '검증 메모'에 `AuthenticationError`나 `ConnectionError` | `.env`의 언어 모델 키와 인터넷 연결 확인 |
+| 회사·해외 조사가 '조회 실패' | `DATA_GO_KR_KEY`와 그 API의 활용신청 확인 |
+| `.env`를 고쳤는데 그대로임 | 앱을 껐다가 다시 켬 |
+
+### 설정 (`.env`)
+
+| 값 | 선택지 |
 |---|---|
 | `SYSTEM_MODE` | `A2` (기본, 최종 구성 A) · `B` · `C` |
-| `TOOL_MODE` | `live` (실제 조회) · `fixed` (예시 글은 저장한 조회 결과) · `off` (조사·질문 끔) |
+| `TOOL_MODE` | `live` (기본, 실제 조회) · `fixed` (예시 글은 저장한 조회 결과) · `off` (조사·질문 끔) |
 | `LLM_PROVIDER` | `claude` (기본) · `gpt` · `gemma` (Ollama) |
-| `GPT_MODEL` | 비우면 `gpt-5.4-mini` (`OPENAI_API_KEY` 필요) |
-| `GEMMA_MODEL` | 비우면 `gemma4:e4b-it-qat` (`ollama pull gemma4:e4b-it-qat`, 웹 검색 없음, 한도 90초) · 더 작은 `gemma4:e2b-it-qat` |
+| `GPT_MODEL` | 비우면 `gpt-5.4-mini` |
+| `GEMMA_MODEL` | 비우면 `gemma4:e4b-it-qat` (웹 검색 없음, 한도 90초) · 더 작은 `gemma4:e2b-it-qat` |
 | `GEMMA_TEMPERATURE` | 비우면 모델 기본값 (1) · 0~2 |
-| `CHOOSE_MODE` | `claude` (언어 모델이 조사를 고름) · `fixed` (정해진 순서) |
-| `FAKE_MODELS` | 비우면 진짜 모델. `kcelectra,claude,ner`면 키 없이 흐름만 |
-| `LOCAL_NER` | `on` · `off` (규칙으로만 가림) |
+| `OLLAMA_URL` | Ollama 주소. 기본 `http://localhost:11434` |
+| `CHOOSE_MODE` | `claude` (기본, 언어 모델이 조사를 고름) · `fixed` (정해진 순서) |
+| `LOCAL_NER` | `on` (기본) · `off` (규칙으로만 가림) |
+| `FAKE_MODELS` | 비우면 진짜 모델 · `kcelectra,claude,ner` (가짜로 쓸 모델) |
+| `RAG_DOCS` | 공식 안내 본문 파일. 비우면 `data/rag/docs.jsonl` |
+| `LANGSMITH_TRACING` | `false`로 둠 (화면은 이 값과 상관없이 늘 끔) |
 
 ## 시험
 
@@ -162,6 +217,7 @@ eval/       시험과 지표
 tests/      pytest
 docs/       기획서, 구현 상세 명세, 구조 그림, 발표 자료
 data/       데이터 출처와 받는 방법 (data/README.md)
+models/     KcELECTRA와 기준값 (설치 때 받음, git에 올리지 않음)
 ```
 
 ## 데이터·모델

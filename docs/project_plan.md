@@ -1213,4 +1213,4 @@ JSON으로만 답하세요: {C의 답 모양}
 | 12 | T3 사기·정상 각 200건. 캡처 5장 모두 맞음. 월드잡플러스 공고 찾기. RAG 질문 확인 | `python -m eval.run --set t3`, `python -m eval.capture --local`, `python -m eval.rag` |
 | 13 | 인터넷·API가 안 될 때도 예비 영상으로 시연 가능 | - |
 
-- `.env` 항목: `ANTHROPIC_API_KEY`, `LLM_PROVIDER`, `DATA_GO_KR_KEY`, `HF_TOKEN`, `SYSTEM_MODE` (`A2` 기본 = A · `A` = 옛 A · `B` · `C`), `TOOL_MODE` (`live`·`fixed`·`off`), `FAKE_MODELS` (`kcelectra,claude,ner`), `LOCAL_NER` (`off`), `CHOOSE_MODE`, `RAG_DOCS`, `LANGSMITH_TRACING`. 값 설명은 README
+- `.env` 항목: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `LLM_PROVIDER`, `DATA_GO_KR_KEY`, `HF_TOKEN`, `SYSTEM_MODE` (`A2` 기본 = A · `A` = 옛 A · `B` · `C`), `TOOL_MODE` (`live`·`fixed`·`off`), `FAKE_MODELS` (`kcelectra,claude,ner`), `LOCAL_NER` (`on` 기본 · `off`), `CHOOSE_MODE`, `RAG_DOCS`, `LANGSMITH_TRACING`. 키 발급, 값 설명, 화면 사용법은 README
